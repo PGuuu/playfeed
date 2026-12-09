@@ -2,6 +2,11 @@ const { supabaseRest } = require('./_lib');
 
 const fields = 'id,display_name,body,created_at,is_member';
 const pageSize = 20;
+const memberDisplayName = 'FanGame 會員';
+
+function publicPost(post) {
+  return post.is_member ? { ...post, display_name: memberDisplayName } : post;
+}
 
 async function wishes(options) {
   const result = await supabaseRest('playfeed_wishes', options);
@@ -15,7 +20,7 @@ async function list(before) {
   }
   const cursor = before ? '&id=lt.' + before : '';
   const rows = await wishes({ query: 'select=' + fields + '&order=id.desc&limit=' + (pageSize + 1) + cursor });
-  const posts = rows.slice(0, pageSize);
+  const posts = rows.slice(0, pageSize).map(publicPost);
   return { posts, next: rows.length > pageSize ? posts.at(-1).id : null };
 }
 
@@ -30,12 +35,12 @@ async function post(input, user) {
     query: 'select=' + fields,
     body: {
       body,
-      display_name: user ? (await require('./_community').profileFor(user)).display_name : displayName || '匿名',
+      display_name: user ? memberDisplayName : displayName || '匿名',
       is_member: Boolean(user),
     },
     prefer: 'return=representation',
   });
-  return { post };
+  return { post: publicPost(post) };
 }
 
 module.exports = { list, post };

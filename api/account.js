@@ -55,13 +55,11 @@ module.exports = async function handler(request, response) {
         if (!rows.ok) throw new Error(rows.error);
         return sendJson(response, 200, { comments: rows.data || [], ...await publicCounts(game,request.query?.gameId,request) });
       }
-      if (action === 'public-profile') {
-        const viewer = request.headers.authorization ? await userFromRequest(request, false) : null;
-        return sendJson(response, 200, await community.publicCollection(viewer, request.query?.profile));
-      }
+      if (action === 'public-profile') return sendJson(response, 410, { error: '公開會員清單已關閉。' });
       const user = await userFromRequest(request);
       if (['waiting-list','waiting-detail'].includes(action)) return sendJson(response,200,await require('./_waiting').get(user,request));
-      if (['me', 'collection', 'following', 'review', 'reports'].includes(action)) return sendJson(response, 200, await community.get(user, action));
+      if (action === 'following') return sendJson(response, 410, { error: '公開會員清單已關閉。' });
+      if (['me', 'collection', 'review', 'reports'].includes(action)) return sendJson(response, 200, await community.get(user, action));
       throw Object.assign(new Error('未知的操作。'), { status: 400 });
     }
 
@@ -79,7 +77,8 @@ module.exports = async function handler(request, response) {
     if(action==='waiting-review')return sendJson(response,200,await require('./_waiting').post(user,body));
     if(action==='merge-saves')return sendJson(response,200,await require('./_guest-saves').mergeGuest(request,response,user,body));
 
-    if (['profile', 'share-profile', 'follow', 'read-notifications', 'dismiss-notification', 'recommend', 'publish', 'review', 'delete-game', 'remove-reported-game', 'edit-game', 'game-screenshot'].includes(action)) return sendJson(response, 200, await community.post(user, body));
+    if (['share-profile', 'follow'].includes(action)) return sendJson(response, 410, { error: '公開會員清單已關閉。' });
+    if (['profile', 'read-notifications', 'dismiss-notification', 'recommend', 'publish', 'review', 'delete-game', 'remove-reported-game', 'edit-game', 'game-screenshot'].includes(action)) return sendJson(response, 200, await community.post(user, body));
 
     if (action === 'like' || action === 'save') {
       const game = gameKey(body.gameKey);

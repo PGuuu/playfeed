@@ -16,10 +16,10 @@ body { background: #201613; color: var(--cream); }
   border: 2px solid #ffc28d;
 }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
-.profile-actions { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; margin: 12px 0; }
+.profile-actions { margin: 12px 0; }
 .button { cursor: pointer; }
-.profile-actions .button, #follow-profile {
-  padding: 8px 4px;
+.profile-actions .button {
+  padding: 8px 16px;
   min-height: 44px;
   border-radius: 12px;
   background: var(--cream);
@@ -27,9 +27,6 @@ body { background: #201613; color: var(--cream); }
   font: 700 .86rem/1.25 system-ui,sans-serif;
 }
 .profile-actions .button:hover { background: #ffd4ac; }
-#follow-profile { background: var(--orange); width: 100%; }
-#follow-profile[aria-pressed="true"] { background: var(--cream); }
-#follow-status:empty, #share-status:empty { display: none; }
 .tabs { border-color: #67402d; }
 .tabs button { font: 700 14px system-ui,sans-serif; color: #dfbfaa; cursor: pointer; }
 .tabs button.active { color: var(--cream); border-color: var(--orange); }
@@ -42,18 +39,7 @@ dialog .button { min-height: 44px; margin: 3px 0; background: var(--cream); colo
 #avatar-crop { width: min(180px,100%); height: auto; display: block; margin: 12px auto; border-radius: 50%; touch-action: none; }
 #avatar-adjust label { margin: 6px 0; }
 #avatar-adjust input { padding: 0; accent-color: var(--orange); }
-#following-list { max-height: 55dvh; overflow: auto; margin-bottom: 10px; }
-.following-profile { display: flex; align-items: center; gap: 12px; padding: 8px; text-decoration: none; text-align: left; overflow-wrap: anywhere; }
-.following-profile:hover { background: #39241c; }
-.following-profile .avatar { width: 42px; height: 42px; font-size: 16px; }
-#share-dialog:has(#share-login:not([hidden])) { padding-inline: 12px; }
-#share-login .phuze-form { padding: 3px; border: 1px solid #66513f; border-radius: 12px; }
-#share-login input.phuze-input { text-align: left; }
-@media(max-width:520px) {
-  #share-login #phuze-inline-widget .phuze-form:has(input:placeholder-shown):not(:focus-within)::before { left: 10px; right: 85px; }
-}
 @media(max-width:520px) { .profile { padding: 14px; } }
-.profile-actions:has(#edit-profile[hidden]) { grid-template-columns: 1fr; }
 .session-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; }
 #preview-modes { display: flex; gap: 2px; padding: 3px; background: #39241c; border-radius: 12px; }
 #preview-modes button { border: 0; border-radius: 9px; padding: 7px 5px; background: transparent; color: #efd3bc; font: 650 12px system-ui,sans-serif; cursor: pointer; white-space: nowrap; }

@@ -18,7 +18,7 @@
 .member-home:active{background:#b92d13}
 .member-home:focus-visible{outline:3px solid #f9aa76;outline-offset:-4px}
 </style>
-<link rel="stylesheet" href="/member-profile.css?v=20261118-share-email">
+<link rel="stylesheet" href="/member-profile.css?v=20261207-privacy">
 <main class="shell">
   <header class="top"><a class="brand" href="/">Fan<span>Game</span></a><div class="session-tools"><div id="preview-modes" role="group" aria-label="會員頁預覽模式" hidden>
   <button type="button" data-mode="developer" aria-pressed="true">開發者模式</button>
@@ -29,10 +29,7 @@
   <aside class="backup-note" id="backup-note" role="note" aria-label="Email 認證，同步跨瀏覽器收藏"><div id="phuze-inline-widget"></div><p id="backup-copy" hidden></p><button class="button" id="backup-action" type="button" hidden>重試同步</button></aside>
   <p id="waiting-entry" hidden><a class="recommend-button" href="/waiting.html">待審遊戲 · 私人試玩</a></p><p id="reports-entry" hidden><a class="recommend-button" href="/reports.html">查看遊戲檢舉</a></p><section id="notifications" aria-label="通知"></section><button id="open-review" class="button" type="button" hidden aria-expanded="false" aria-controls="review">待審核</button><section id="review" hidden><button id="close-review" class="button" type="button">返回我的頁面</button><h2>待審核推薦</h2><div id="review-list"></div></section><div id="profile-actions" class="profile-actions">
     <button type="button" class="button" id="edit-profile" hidden>編輯我的自介</button>
-    <button type="button" class="button" id="share-profile">分享我的遊戲清單</button>
-    <button type="button" class="button" id="open-following" hidden>我追的人</button>
   </div>
-  <div id="visitor-actions" class="visitor-actions" hidden><button type="button" class="button" id="follow-profile" aria-pressed="false">追蹤</button><p id="follow-status" role="status"></p></div>
   <nav class="tabs"><button class="active" data-tab="saved">我存的遊戲</button><button data-tab="recommended">我推的遊戲</button></nav>
   <p id="recommend-entry" hidden><a class="recommend-button" href="/submit.html">＋ 推薦新遊戲</a></p>
   <section class="grid" aria-live="polite"><p class="empty">正在載入…</p></section>
@@ -49,38 +46,45 @@
   </div>
   <button class="button" type="button" id="remove-avatar" hidden>刪除頭貼</button>
 </div><label>暱稱<input name="displayName" required maxlength="40"></label><label>關於我<textarea name="bio" maxlength="300" rows="4"></textarea></label><label>連結<input name="website" type="url" maxlength="500" placeholder="https://"></label><p id="profile-status" role="status"></p><button class="button" type="submit">儲存</button><button class="button" type="button" id="cancel-profile">取消</button></form></dialog>
-<dialog id="share-dialog">
-  <h2>分享我的遊戲清單</h2>
-  <p id="share-description">有連結的人可以查看你的自介、已同步的收藏和已上架的推薦，也能追蹤你。</p>
-  <div id="share-login" hidden><p>輸入email認證 即可分享清單</p></div>
-  <button class="button" type="button" id="create-profile-link" hidden>建立分享連結</button>
-  <label id="profile-link-field" hidden>分享連結<input id="profile-link" readonly></label>
-  <button class="button" type="button" id="copy-profile-link" hidden>複製連結</button>
-  <p id="share-status" role="status"></p>
-  <form method="dialog"><button class="button">關閉</button></form>
-</dialog>
-<dialog id="following-dialog">
-  <h2>我追的人</h2>
-  <div id="following-list" aria-live="polite"></div>
-  <form method="dialog"><button class="button">關閉</button></form>
-</dialog>
-<template id="visitor-login"><dialog id="login-dialog"><h2>Email 認證後追蹤</h2><div id="phuze-widget"></div><button class="button" type="button" data-close-login>取消</button></dialog></template>
-<script>
-const publicProfileId = location.pathname.match(/^\/u\/([^/]+)\/?$/)?.[1] ?? new URLSearchParams(location.search).get('profile');
-if (publicProfileId !== null) {
-  document.querySelector('meta[name="playfeed-auth-bootstrap"]').remove();
-  document.querySelector('#profile-actions').hidden = true;
-  document.querySelector('#backup-note').hidden = true;
-  document.querySelector('#phuze-inline-widget').remove();
-  document.querySelector('.identity h1').textContent = '遊戲清單';
-  document.querySelector('.identity p').textContent = '';
-  document.body.append(document.querySelector('#visitor-login').content.cloneNode(true));
+<script type="module">
+const home = document.querySelector('.member-home');
+home.addEventListener('click', event => {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (window.navigation?.canGoBack ?? Boolean(document.referrer && history.length > 1)) {
+    event.preventDefault();
+    history.back();
+  }
+});
+
+async function startAccount() {
+  if (location.pathname.startsWith('/u/') || new URLSearchParams(location.search).has('profile')) {
+    document.title = '遊戲清單分享已關閉｜FanGame';
+    const message = document.createElement('p');
+    message.className = 'empty';
+    message.textContent = '遊戲清單分享已關閉。';
+    const main = document.querySelector('main');
+    main.replaceChildren(main.querySelector('header'), message);
+    return;
+  }
+
+  const scripts = [
+    '/auth.js?v=20261118-share-email', '/saves.js', '/analytics.js?v=20261118-device-continuity',
+    '/analytics-owner-link.js', '/recommendations.js?v=20261126-catalog-recovery',
+    '/catalog.js?v=20261126-lelune-iframe', '/avatar-editor.js', '/external-game-link.js'
+  ];
+  await Promise.all(scripts.map(src => new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.async = false;
+    script.src = src;
+    script.onload = resolve;
+    script.onerror = reject;
+    document.head.append(script);
+  })));
+  initAccount();
 }
-</script>
-<script src="/auth.js?v=20261118-share-email"></script><script src="/saves.js"></script><script src="/analytics.js?v=20261118-device-continuity"></script><script src="/analytics-owner-link.js" defer></script><script src="/recommendations.js?v=20261126-catalog-recovery"></script><script src="/catalog.js?v=20261126-lelune-iframe"></script><script src="/avatar-editor.js"></script>
-<script>
-let tab=history.state?.collectionTab==='recommended'?'recommended':'saved', collection=null, games=[], loadVersion=0, publicError='';
-const isPublic = publicProfileId !== null;
+
+function initAccount() {
+let tab=history.state?.collectionTab==='recommended'?'recommended':'saved', collection=null, games=[], loadVersion=0;
 let previewMode = 'developer';
 const memberView = () => previewMode !== 'guest' && PlayFeedAuth.user;
 try {
@@ -88,48 +92,43 @@ try {
  if(cached&&Date.now()-cached.time<1800000&&Array.isArray(cached.games))games=cached.games.filter(game=>typeof game.id==='string'&&typeof game.url==='string');
 } catch {}
 const grid=document.querySelector('.grid'), avatar=document.querySelector('.avatar'), title=document.querySelector('.identity h1'), subtitle=document.querySelector('.identity p'), sessionAction=document.querySelector('#session-action');
+function accountAction(body) {
+  return PlayFeedAuth.api('/api/account', {method:'POST',body:JSON.stringify(body)});
+}
 function render(){
   grid.replaceChildren();
   for (const button of document.querySelectorAll('[data-tab]')) button.classList.toggle('active', button.dataset.tab === tab);
-  document.querySelector('#recommend-entry').hidden = isPublic || tab !== 'recommended' || !memberView();
-  if (isPublic && !collection) {
-    const message = document.createElement('p');
-    message.className = 'empty';
-    message.textContent = publicError || '正在載入遊戲清單…';
-    grid.append(message);
-    return;
-  }
-  const local=isPublic ? [] : PlayFeedSaves.list();
-  if(!isPublic&&previewMode!=='guest'&&PlayFeedAuth.checking&&!local.length){const p=document.createElement('p');p.className='empty';p.textContent='正在載入我的頁面…';grid.append(p);return;}
-  if(!isPublic&&tab==='recommended'&&!memberView()){const p=document.createElement('p');p.className='empty';p.textContent='認證 Email 後，就能推薦遊戲、查看推薦進度。';grid.append(p);return;}
+  document.querySelector('#recommend-entry').hidden = tab !== 'recommended' || !memberView();
+  const local=PlayFeedSaves.list();
+  if(previewMode!=='guest'&&PlayFeedAuth.checking&&!local.length){const p=document.createElement('p');p.className='empty';p.textContent='正在載入我的頁面…';grid.append(p);return;}
+  if(tab==='recommended'&&!memberView()){const p=document.createElement('p');p.className='empty';p.textContent='認證 Email 後，就能推薦遊戲、查看推薦進度。';grid.append(p);return;}
   if(tab==='recommended'&&!collection){const p=document.createElement('p');p.className='empty';p.textContent='正在載入…';grid.append(p);return;}
   let entries=[];
   if(tab==='recommended') {
     entries=(collection.requests||[]).map(row=>({title:new URL(row.url).hostname,url:row.url,id:row.published_game_id||row.id,status:row.status}));
-    for(const row of collection.recommendations){const entry=entries.find(item=>item.url===row.url);if(entry)Object.assign(entry,{title:row.title,id:row.id,status:'approved'});else entries.push({...row,status:isPublic?'':'approved'});}
+    for(const row of collection.recommendations){const entry=entries.find(item=>item.url===row.url);if(entry)Object.assign(entry,{title:row.title,id:row.id,status:'approved'});else entries.push({...row,status:'approved'});}
   }
   else {const keys=new Set([...((previewMode === 'guest' ? null : collection)?.actions||[]).filter(row=>row.kind==='save').map(row=>row.game_key),...local.map(game=>game.url)]);entries=(games.length?games:local).filter(game=>keys.has(new URL(game.url,location.origin+'/').href));}
   for(const game of entries){
     const a=document.createElement('a');a.className='tile';
     const match=games.find(entry=>new URL(entry.url,location.origin).href===new URL(game.url,location.origin).href);
     const preview=match||game;
-    a.href=tab==='recommended'?game.url:'/g/'+encodeURIComponent(preview.slug || preview.id)+(isPublic?'':'?list=saved');
-    if(tab==='saved'&&!isPublic)a.addEventListener('click',()=>{try{sessionStorage.setItem('playfeed:saved-order:v1',JSON.stringify(entries.map(entry=>new URL(entry.url,location.origin+'/').href)))}catch{}});
+    a.href=tab==='recommended'?game.url:'/g/'+encodeURIComponent(preview.slug || preview.id)+'?list=saved';
+    if(tab==='saved')a.addEventListener('click',()=>{try{sessionStorage.setItem('playfeed:saved-order:v1',JSON.stringify(entries.map(entry=>new URL(entry.url,location.origin+'/').href)))}catch{}});
     if(tab==='recommended'){a.dataset.externalGame='';a.target='_blank';a.rel='noopener noreferrer';}
     a.setAttribute('aria-label',game.title);
     const img=document.createElement('img');
     img.alt='';img.loading='lazy';img.decoding='async';img.width=390;img.height=700;
     img.referrerPolicy='no-referrer';
-    // The thumbnail service returns a cached, non-animated screenshot.
-    // No game page or scripts are executed in this grid.
-    const screenshot='https://image.thum.io/get/noanimate/width/390/maxAge/168/?url='+encodeURIComponent(new URL(preview.url,location.origin).href);
+    // Only send catalog URLs to the third-party thumbnail service.
+    const screenshot=match ? 'https://image.thum.io/get/noanimate/width/390/maxAge/168/?url='+encodeURIComponent(new URL(match.url,location.origin).href) : '';
     const sources=[...new Set([preview.cover,preview.screenshot,screenshot,'/share-cards/'+encodeURIComponent(preview.id)+'.png','/share-cards/default.png'].filter(Boolean))];
     let sourceIndex=0;
     img.addEventListener('error',()=>{sourceIndex++;if(sourceIndex<sources.length)img.src=sources[sourceIndex];else img.remove()});
     img.src=sources[0];a.append(img);
     const span=document.createElement('span');span.textContent=game.title+(game.status?' · '+({pending:'待審核',approved:'已上架',rejected:'暫不上架'}[game.status]||''): '');a.append(span);grid.append(a);
   }
-  if(!entries.length){const p=document.createElement('p');p.className='empty';p.textContent=isPublic?'這裡還沒有遊戲。':memberView()&&!collection?'正在載入收藏…':tab==='saved'?'還沒有收藏，回遊戲牆按下儲存，就能在這裡找到。':'這裡還沒有遊戲。';grid.append(p)}
+  if(!entries.length){const p=document.createElement('p');p.className='empty';p.textContent=memberView()&&!collection?'正在載入收藏…':tab==='saved'?'還沒有收藏，回遊戲牆按下儲存，就能在這裡找到。':'這裡還沒有遊戲。';grid.append(p)}
 }
 function updateBackup(){
  const user=memberView(),note=document.querySelector('#backup-note');
@@ -140,7 +139,7 @@ function updateBackup(){
  document.querySelector('#backup-action').hidden=!user||!PlayFeedSaves.error;
  if(!user){document.querySelector('.profile-site')?.remove();title.textContent='我的收藏';avatar.textContent='☆';subtitle.textContent='此瀏覽器已儲存 '+PlayFeedSaves.list().length+' 款遊戲'}
 }
-window.addEventListener('playfeed:saves-change',event=>{if(isPublic)return;updateBackup();render();if(event.detail.reason==='merged'&&PlayFeedAuth.user&&collection)loadCollection()});
+window.addEventListener('playfeed:saves-change',event=>{updateBackup();render();if(event.detail.reason==='merged'&&PlayFeedAuth.user&&collection)loadCollection()});
 document.querySelector('#backup-action').addEventListener('click',async()=>{if(memberView()){await PlayFeedSaves.merge();updateBackup()}else PlayFeedAuth.openLogin()});
 function showAvatar(target, profile) {
   target.textContent = Array.from(profile.display_name)[0]?.toUpperCase() || '?';
@@ -156,30 +155,6 @@ function showIdentity(profile) {
   showAvatar(avatar, profile);
   document.querySelector('.profile-site')?.remove();
   if(profile.website){const link=document.createElement('a');link.className='profile-site';link.href=profile.website;link.textContent=profile.website;link.target='_blank';link.rel='noopener noreferrer';document.querySelector('.identity').append(link)}
-}
-function updateFollowButton() {
-  const followButton = document.querySelector('#follow-profile');
-  const following = Boolean(collection?.following);
-  followButton.textContent = following ? '已追蹤' : '追蹤';
-  followButton.setAttribute('aria-pressed', String(following));
-}
-
-async function loadPublicCollection() {
-  const version = ++loadVersion;
-  try {
-    const result = await PlayFeedAuth.api('/api/account?action=public-profile&profile=' + encodeURIComponent(publicProfileId));
-    if (version !== loadVersion) return;
-    collection = result;
-    showIdentity(result.profile);
-    document.title = result.profile.display_name + '的FanGame';
-    document.querySelector('#visitor-actions').hidden = result.isOwn;
-    updateFollowButton();
-  } catch (error) {
-    if (version !== loadVersion) return;
-    if (collection) document.querySelector('#follow-status').textContent = error.message;
-    else publicError = error.message;
-  }
-  render();
 }
 const dismissedNotices = new Set();
 function renderNotifications() {
@@ -208,7 +183,7 @@ function renderNotifications() {
         await accountAction({action:'dismiss-notification', id:item.id});
         dismissedNotices.add(item.id);
         const next = notice.nextElementSibling?.querySelector('button') ||
-          notice.previousElementSibling?.querySelector('button') || document.querySelector('#share-profile');
+          notice.previousElementSibling?.querySelector('button') || document.querySelector('#edit-profile');
         if (notice.isConnected && document.activeElement === close) next.focus();
         notice.remove();
       } catch (error) {
@@ -238,7 +213,6 @@ function applyPreview() {
   }
   const showMember = Boolean(memberView() && collection);
   document.querySelector('#edit-profile').hidden = !showMember;
-  document.querySelector('#open-following').hidden = !showMember;
   if (showMember) showIdentity(collection.profile);
   updateBackup();
   renderNotifications();
@@ -267,7 +241,6 @@ async function loadCollection(){
   if(version!==loadVersion||!PlayFeedAuth.user)return;
   collection=result;
   applyPreview();
-  resumeShareAfterLogin();
   document.querySelector('#reports-entry').hidden=!result.isAdmin;
   document.querySelector('#waiting-entry').hidden=result.user?.id!=='d28b1149fa6dc857b3086bf77acf5073'||String(result.user?.email||'').toLowerCase()!=='paulvongulla@gmail.com';
   document.querySelector('#open-review').hidden=!result.isAdmin;
@@ -279,9 +252,9 @@ async function loadCollection(){
 }
 for(const button of document.querySelectorAll('[data-tab]'))button.addEventListener('click',()=>{tab=button.dataset.tab;history.replaceState({...history.state,collectionTab:tab},'');render()});
 sessionAction.addEventListener('click',async()=>{if(PlayFeedAuth.user)await PlayFeedAuth.logout();else PlayFeedAuth.openLogin()});
-PlayFeedAuth.onChange(async user=>{sessionAction.textContent=user?'登出':'Email 認證';sessionAction.hidden=!user||isPublic;if(isPublic){loadPublicCollection();return}avatar.textContent=user?.email?.[0]?.toUpperCase()||'?';title.textContent=user?.email?.split('@')[0]||'我的頁面';subtitle.textContent=user?.email||'認證 Email，同步收藏與推薦';loadVersion++;collection=null;previewMode='developer';document.body.dataset.memberPreview=previewMode;document.querySelector('#preview-modes').hidden=true;dismissedNotices.clear();if(!user)document.querySelector('#share-dialog').close();document.querySelector('#following-dialog').close();document.querySelector('#reports-entry').hidden=true;document.querySelector('.profile-site')?.remove();document.querySelector('#notifications').replaceChildren();document.querySelector('#review').hidden=true;document.querySelector('#open-review').hidden=true;document.querySelector('#open-review').setAttribute('aria-expanded','false');document.querySelector('#review-list').replaceChildren();document.querySelector('#profile-dialog').close();document.querySelector('#edit-profile').hidden=true;document.querySelector('#open-following').hidden=true;updateBackup();render();if(user)loadCollection()});
+PlayFeedAuth.onChange(async user=>{sessionAction.textContent=user?'登出':'Email 認證';sessionAction.hidden=!user;avatar.textContent=user?.email?.[0]?.toUpperCase()||'?';title.textContent=user?.email?.split('@')[0]||'我的頁面';subtitle.textContent=user?.email||'認證 Email，同步收藏與推薦';loadVersion++;collection=null;previewMode='developer';document.body.dataset.memberPreview=previewMode;document.querySelector('#preview-modes').hidden=true;dismissedNotices.clear();document.querySelector('#reports-entry').hidden=true;document.querySelector('.profile-site')?.remove();document.querySelector('#notifications').replaceChildren();document.querySelector('#review').hidden=true;document.querySelector('#open-review').hidden=true;document.querySelector('#open-review').setAttribute('aria-expanded','false');document.querySelector('#review-list').replaceChildren();document.querySelector('#profile-dialog').close();document.querySelector('#edit-profile').hidden=true;updateBackup();render();if(user)loadCollection()});
 PlayFeedAuth.onChange(()=>{document.querySelector('#waiting-entry').hidden=true;});
-loadPlayfeedCatalog().then(value=>{games=value;PlayFeedSaves.refreshMetadata?.(games);try{sessionStorage.setItem('playfeed:catalog:v1',JSON.stringify({time:Date.now(),games}))}catch{}render();if(!isPublic)renderNotifications()});
+loadPlayfeedCatalog().then(value=>{games=value;PlayFeedSaves.refreshMetadata?.(games);try{sessionStorage.setItem('playfeed:catalog:v1',JSON.stringify({time:Date.now(),games}))}catch{}render();renderNotifications()});
 
 const profileDialog=document.querySelector('#profile-dialog'),profileForm=document.querySelector('#profile-form');
 const avatarEditor = createAvatarEditor();
@@ -321,9 +294,16 @@ async function loadReview(){
  if(!result.requests.length)list.textContent='目前沒有待審核推薦。';
  }catch(error){document.querySelector('#review-list').textContent=error.message}
 }
+}
+startAccount().catch(() => {
+  const grid = document.querySelector('.grid');
+  if (!grid) return;
+  const message = document.createElement('p');
+  message.className = 'empty';
+  message.textContent = '暫時無法載入會員頁面，請重新整理。';
+  grid.replaceChildren(message);
+});
 </script>
-<script src="/member-profile.js?v=20261118-share-prompt"></script>
-<script src="/external-game-link.js"></script>
 </html>
 
 
